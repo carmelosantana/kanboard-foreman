@@ -98,6 +98,23 @@ class JobsControllerTest extends Base
         }
     }
 
+    public function testKitModulesRequestSettingsOnlyForTheSettingsController(): void
+    {
+        foreach ([
+            ['JobsController', 'index', 'Foreman', ['settings']],
+            ['OtherController', 'index', 'Foreman', []],
+            ['DashboardController', 'show', '', []],
+            ['JobsController', 'index', 'Example', []],
+        ] as [$controller, $action, $plugin, $expected]) {
+            $this->request(get: compact('controller', 'action', 'plugin'));
+            $router = $this->container['router'];
+            $router->dispatch();
+            $requested = [];
+            $this->container['hook']->merge('kit:modules', $requested, [$router->getController(), $router->getPlugin() ?: null]);
+            $this->assertSame($expected, $requested, "$plugin $controller::$action");
+        }
+    }
+
     public function testIndexShowsJobDetailsAndHeartbeat(): void
     {
         $this->container['foremanRegistry']->sync();

@@ -45,6 +45,9 @@ class Plugin extends Base
         }
         if (isset($this->container['hook'])) {
             $this->hook->on('template:config:sidebar', ['template' => 'Foreman:config/sidebar']);
+            $this->hook->on('kit:modules', static fn (string $controller, ?string $plugin): array =>
+                $controller === 'JobsController' && $plugin === 'Foreman' ? ['settings'] : []
+            );
             if ($this->isJobsRequest($routes)) {
                 $this->hook->on('template:layout:css', ['template' => 'plugins/Foreman/Assets/css/foreman.css']);
             }

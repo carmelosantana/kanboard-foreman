@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Move Jobs scheduling to the Harbor settings kit with field descriptions and a single save bar. Job actions keep their own forms.
+
 ## 1.0.0 — 2026-11-24
 
 - Runs every registered suite job from one crontab line: `* * * * * cd /var/www/app && php cli foreman:run`.
