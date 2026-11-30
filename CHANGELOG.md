@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 1.1.0 — 2026-11-30
 
 - Move Jobs scheduling to the Harbor settings kit with field descriptions and a single save bar. Job actions keep their own forms.
 
