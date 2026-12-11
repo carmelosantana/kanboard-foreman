@@ -11,3 +11,38 @@
 .foreman-status[data-state="running"] {
     color: var(--warning, var(--alert-color-default));
 }
+
+/* One row of actions per job; the job name reads as a cell of its row, not as a column heading. */
+.foreman-actions {
+    display: flex;
+    white-space: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.foreman-actions form {
+    margin: 0;
+}
+
+.foreman-jobs tbody :is(th, td) {
+    vertical-align: middle;
+}
+
+.foreman-jobs tbody th {
+    box-shadow: inset 0 -1px var(--row-line, var(--border, transparent));
+    color: inherit;
+    font-size: inherit;
+    font-weight: 500;
+}
+
+.foreman-jobs tbody tr:last-child th {
+    box-shadow: none;
+}
+
+.foreman-jobs tbody th code {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted-foreground, inherit);
+    background: none;
+    padding: 0;
+}

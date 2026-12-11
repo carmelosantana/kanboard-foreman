@@ -13,7 +13,7 @@ class PluginTest extends TestCase
         $manifest = $this->readManifest();
         $plugin = new Plugin(new Container());
 
-        $this->assertSame('1.1.0', $manifest['version']);
+        $this->assertSame('1.1.1', $manifest['version']);
         $this->assertSame($manifest['version'], $plugin->getPluginVersion());
     }
 
