@@ -61,7 +61,7 @@ $runsQuery = str_contains($runsUrl, '?') ? '&amp;' : '?';
         <header><h3><?= t('Jobs') ?></h3></header>
         <div data-part="body">
             <div class="table-list">
-                <table class="table-striped" data-slot="table">
+                <table class="table-striped foreman-jobs" data-slot="table">
                     <thead>
                         <tr>
                             <th scope="col"><?= t('Job') ?></th>
@@ -105,6 +105,7 @@ $runsQuery = str_contains($runsUrl, '?') ? '&amp;' : '?';
                             </td>
                             <td><?= $enabled ? $this->dt->datetime($state['next_due_at']) : '—' ?></td>
                             <td>
+                                <div class="foreman-actions">
                                 <a href="<?= $runsUrl.$runsQuery.'job_id='.rawurlencode($id) ?>"><?= t('Run history') ?></a>
                                 <?php if (is_array($link) && is_string($link['controller'] ?? null) && is_string($link['action'] ?? null)): ?>
                                     <?= $this->url->link(t('Details'), $link['controller'], $link['action'],
@@ -120,6 +121,7 @@ $runsQuery = str_contains($runsUrl, '?') ? '&amp;' : '?';
                                     <input type="hidden" name="job_id" value="<?= $this->text->e($id) ?>">
                                     <button type="submit" name="enabled" value="<?= $enabled ? '0' : '1' ?>" class="btn" data-slot="button"><?= $enabled ? t('Disable') : t('Enable') ?></button>
                                 </form>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach ?>

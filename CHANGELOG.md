@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-12-11
+
+- One action row per job and a calmer row header.
+
 ## 1.1.0 — 2026-11-30
 
 - Move Jobs scheduling to the Harbor settings kit with field descriptions and a single save bar. Job actions keep their own forms.
