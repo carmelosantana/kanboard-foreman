@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A second request that repeats installation now skips existing tables and indexes.
+
 ## 1.1.1 — 2026-12-11
 
 - One action row per job and a calmer row header.
