@@ -70,7 +70,7 @@ class RunnerTest extends Base
         $this->assertFalse($runner->hasDueJob());
 
         foreach (['c', 'a', 'b'] as $id) {
-            $runs = $this->log()->recent($id);
+            $runs = $this->log()->page($id)['runs'];
             $this->assertCount(1, $runs);
             $run = $runs[0];
             $this->assertSame($id, $run['job_id']);
@@ -119,7 +119,7 @@ class RunnerTest extends Base
 
         $this->assertSame(['b'], array_column($this->runner()->tick('manual', self::NOW + 50, 'b'), 'job_id'));
         $this->assertSame([['b', self::NOW + 50, 'manual']], $this->calls);
-        $this->assertSame('manual', $this->log()->recent('b')[0]['trigger']);
+        $this->assertSame('manual', $this->log()->page('b')['runs'][0]['trigger']);
     }
 
     public function testTickSyncsAndAppliesBothWebDeadlineCaps(): void
@@ -150,7 +150,7 @@ class RunnerTest extends Base
         $state = $this->state('a');
         $this->assertSame($this->now, (int) $state['next_due_at']);
         $this->assertSame($this->now, (int) $state['last_finished_at']);
-        $this->assertSame($this->now, (int) $this->log()->recent('a')[0]['finished_at']);
+        $this->assertSame($this->now, (int) $this->log()->page('a')['runs'][0]['finished_at']);
         $this->assertNull($state['lease_until']);
         $this->assertSame([], $this->calls);
         $this->assertSame([], $runner->tick('cli', $this->now));
@@ -165,7 +165,7 @@ class RunnerTest extends Base
         };
 
         $this->assertSame(['a', 'c'], array_column($this->runner()->tick('cli', self::NOW + 50), 'job_id'));
-        $this->assertCount(1, $this->log()->recent('b'));
+        $this->assertCount(1, $this->log()->page('b')['runs']);
     }
 
     public function testFailuresAndRecoveryDispatchSafePayloads(): void
@@ -199,7 +199,7 @@ class RunnerTest extends Base
             $this->assertSame($status, $state['last_status']);
             $this->assertSame($this->now + ($status === 'more' ? 0 : 120), (int) $state['next_due_at']);
 
-            $run = $this->log()->recent('a', 1)[0];
+            $run = $this->log()->page('a', limit: 1)['runs'][0];
             $errorClass = $status === 'failed' ? RuntimeException::class : null;
             $this->assertSame($errorClass, $run['error_class']);
             if ($status === 'failed' || $index === 3) {
@@ -218,7 +218,7 @@ class RunnerTest extends Base
             $this->assertStringNotContainsString('secret', json_encode($this->pdo->query('SELECT * FROM '.$table)->fetchAll()));
         }
 
-        $runs = $this->log()->recent('a', 2);
+        $runs = $this->log()->page('a', limit: 2)['runs'];
         $this->assertSame(['done', 'done'], array_column($runs, 'status'));
         $this->assertGreaterThan((int) $runs[1]['id'], (int) $runs[0]['id']);
     }
@@ -247,7 +247,7 @@ class RunnerTest extends Base
         $results = $this->runner()->tick('cli', self::NOW + 50);
         $this->assertSame(['a', 'b', 'c'], array_column($results, 'job_id'));
         $this->assertSame([$status, 'done', 'done'], array_column($results, 'status'));
-        $run = $this->log()->recent('a')[0];
+        $run = $this->log()->page('a')['runs'][0];
         $this->assertSame($status, $run['status']);
         $this->assertSame(self::NOW, (int) $run['finished_at']);
         $this->assertNull($run['error_class']);
@@ -269,7 +269,7 @@ class RunnerTest extends Base
         $this->jobs[2]['run'] = static fn () => $result;
 
         $this->assertSame(['failed', 'done', 'done'], array_column($this->runner()->tick('cli', self::NOW + 50), 'status'));
-        $this->assertSame(UnexpectedValueException::class, $this->log()->recent('a')[0]['error_class']);
+        $this->assertSame(UnexpectedValueException::class, $this->log()->page('a')['runs'][0]['error_class']);
         $this->assertNull($this->state('a')['lease_until']);
     }
 
@@ -287,7 +287,7 @@ class RunnerTest extends Base
 
         $result = $this->runner()->tick('cli', self::NOW + 50, 'a');
         $this->assertSame(str_repeat('é', 200), $result[0]['summary']);
-        $run = $this->log()->recent('a')[0];
+        $run = $this->log()->page('a')['runs'][0];
         $this->assertSame(str_repeat('é', 200), $run['summary']);
         $this->assertNull($run['error_class']);
         $this->assertNull($this->state('a')['lease_until']);

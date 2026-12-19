@@ -3,6 +3,7 @@
 namespace Kanboard\Plugin\Foreman\Model;
 
 use Closure;
+use InvalidArgumentException;
 use PDO;
 use Pimple\Container;
 
@@ -61,6 +62,24 @@ class Registry
         }
 
         return $this->jobs = $jobs;
+    }
+
+    public function requireJob(string $jobId): void
+    {
+        if (!isset($this->jobs()[$jobId])) {
+            throw new InvalidArgumentException('Unknown job.');
+        }
+    }
+
+    /** @return array<string, array> the stored rows by job id, with `running` worked out from the lease */
+    public function states(): array
+    {
+        $states = $this->c['db']->getConnection()->query('SELECT * FROM foreman_state')
+            ->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+        $now = ($this->clock)();
+
+        return array_map(static fn (array $state): array =>
+            $state + ['running' => (int) ($state['lease_until'] ?? 0) >= $now], $states);
     }
 
     public function sync(): void

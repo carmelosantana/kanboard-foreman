@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — Unreleased
 
+- Two MCP tools for app admins, with McpServer 0.7.0 or later. `foreman_jobs` lists the jobs and their runs, and
+  `foreman_run` asks for a run now. The job is queued for the next tick and never runs inside the request.
 - A second request that repeats installation now skips existing tables and indexes.
 
 ## 1.1.1 — 2026-12-11

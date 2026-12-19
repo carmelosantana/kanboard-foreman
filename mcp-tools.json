@@ -1,0 +1,39 @@
+{
+    "plugin": "Foreman",
+    "version": "1.2.0",
+    "tools": [
+        {
+            "name": "foreman_jobs",
+            "title": "Foreman scheduled jobs",
+            "description": "Foreman plugin: list the scheduled background jobs of every plugin, or read their recent runs and failures. Use it to see whether cron is running, which jobs fail, and when a job last ran and is next due. App admin only. A run stores the error class, never the message, so check the Kanboard log for detail.",
+            "profiles": ["admin"],
+            "readTokens": true,
+            "annotations": {"readOnlyHint": true},
+            "argumentSchemas": {
+                "job_id": {"type": "string", "maxLength": 64, "description": "The id from list, such as deploy.follow. Omit for all jobs."},
+                "status": {"type": "string", "enum": ["done", "more", "failed"], "description": "Only finished runs with this result. more means the job had work left and continues on the next tick."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Default 25."},
+                "offset": {"type": "integer", "minimum": 0, "description": "next_offset from the previous page."},
+                "before_id": {"type": "integer", "minimum": 1, "description": "next_before_id from the previous page."}
+            },
+            "actions": [
+                {"name": "list", "handler": "listJobs", "params": {"required": [], "optional": ["limit", "offset"]}, "errors": []},
+                {"name": "runs", "handler": "listRuns", "params": {"required": [], "optional": ["job_id", "status", "limit", "before_id"]}, "errors": []}
+            ]
+        },
+        {
+            "name": "foreman_run",
+            "title": "Foreman run job now",
+            "description": "Foreman plugin: run one scheduled job now instead of waiting for its next time. The job is queued and the next cron tick starts it, usually within a minute; with runner page_visit it waits until someone opens a page. Follow it with foreman_jobs runs until a run newer than last_run_id finishes. App admin only, and only for jobs a person has enabled in Settings > Jobs. core.cronjob can send notification emails.",
+            "profiles": ["admin"],
+            "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false},
+            "argumentSchemas": {
+                "job_id": {"type": "string", "maxLength": 64, "description": "The id from foreman_jobs list."}
+            },
+            "actions": [
+                {"name": "run_now", "handler": "runNow", "params": {"required": ["job_id"], "optional": []}, "errors": []}
+            ]
+        }
+    ],
+    "errors": {}
+}

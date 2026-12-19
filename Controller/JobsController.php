@@ -25,7 +25,7 @@ class JobsController extends BaseController
         $registry = $this->foremanRegistry;
         $registry->sync();
         $jobs = $registry->jobs();
-        $states = $this->db->getConnection()->query('SELECT * FROM foreman_state')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+        $states = $registry->states();
         $now = ($this->clock)();
         $lastSeen = $this->foremanSettings->cliLastSeen();
         $schedules = $this->foremanSettings->host()['schedules'] ?? null;
@@ -61,17 +61,7 @@ class JobsController extends BaseController
             throw new PageNotFoundException();
         }
 
-        $state = $this->jobState($id);
-        $now = ($this->clock)();
-        $runs = (new RunLog($this->container, $this->clock))->recent($id);
-        foreach ($runs as $index => &$run) {
-            if ($run['finished_at'] === null) {
-                // State only tracks the current lease, so it cannot keep an older run active.
-                $active = $index === 0 && (int) ($state['lease_until'] ?? 0) >= $now;
-                $run['status'] = $active ? 'running' : 'interrupted';
-            }
-        }
-        unset($run);
+        $runs = (new RunLog($this->container, $this->clock))->page($id)['runs'];
 
         $this->renderSettings('runs', ['title' => t('Job runs'), 'jobId' => $id, 'runs' => $runs]);
     }
@@ -89,20 +79,11 @@ class JobsController extends BaseController
             return;
         }
 
-        $runJob = $this->foremanSettings->host()['run_job'] ?? null;
-        if (is_callable($runJob)) {
-            $accepted = false;
-            try {
-                $result = $runJob($id);
-                $accepted = ($result['accepted'] ?? false) === true;
-            } catch (Throwable $e) {
-                $this->logger->error('Foreman: host rejected the job run ('.get_class($e).')');
-            }
-            if ($accepted) {
-                $this->flash->success(t('Job queued.'));
-            } else {
-                $this->flash->failure(t('The host could not queue the job.'));
-            }
+        $accepted = $this->foreman->askHost($id);
+        if ($accepted === true) {
+            $this->flash->success(t('Job queued.'));
+        } elseif ($accepted === false) {
+            $this->flash->failure(t('The host could not queue the job.'));
         } else {
             $results = $this->foremanRunner->tick('manual', ($this->clock)() + 10, $id);
             if ($results === []) {

@@ -45,9 +45,25 @@ class Settings
             return $mode === 'always';
         }
 
+        return !$this->cronActive();
+    }
+
+    /** What will start a queued job: page_visit waits until someone opens a page, none means nothing will. */
+    public function runner(): string
+    {
+        return match (true) {
+            is_callable($this->host()['run_job'] ?? null) => 'host',
+            $this->cronActive() => 'cron',
+            $this->c['foremanVisit']->available() => 'page_visit',
+            default => 'none',
+        };
+    }
+
+    private function cronActive(): bool
+    {
         $lastSeen = $this->cliLastSeen();
 
-        return $lastSeen === null || $lastSeen < ($this->clock)() - 600;
+        return $lastSeen !== null && $lastSeen >= ($this->clock)() - 600;
     }
 
     public function coreCronjobEnabled(): bool

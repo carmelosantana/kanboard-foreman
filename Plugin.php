@@ -7,7 +7,9 @@ use Kanboard\Core\Security\Role;
 use Kanboard\Plugin\Foreman\Console\RunCommand;
 use Kanboard\Plugin\Foreman\Model\Foreman;
 use Kanboard\Plugin\Foreman\Model\Health;
+use Kanboard\Plugin\Foreman\Model\McpJobs;
 use Kanboard\Plugin\Foreman\Model\Registry;
+use Kanboard\Plugin\Foreman\Model\RunLog;
 use Kanboard\Plugin\Foreman\Model\Runner;
 use Kanboard\Plugin\Foreman\Model\Settings;
 use Kanboard\Plugin\Foreman\Trigger\Visit;
@@ -23,6 +25,7 @@ class Plugin extends Base
         $this->container['foremanRegistry'] = static fn (Container $c): Registry =>
             new Registry($c, 'time', static fn (): bool => $c['foremanSettings']->coreCronjobEnabled());
         $this->container['foremanRunner'] = static fn (Container $c): Runner => new Runner($c, 'time');
+        $this->container['foremanRunLog'] = static fn (Container $c): RunLog => new RunLog($c, 'time');
         $this->container['foremanVisit'] = static fn (Container $c): Visit => new Visit($c);
         $this->container['foremanHealth'] = static fn (Container $c): Health => new Health($c, 'time');
         if (isset($this->container['cli'])) {
@@ -74,6 +77,18 @@ class Plugin extends Base
         }
     }
 
+    /** Called by McpServer 0.7.0 and later for the tools in mcp-tools.json. */
+    public function getMcpHandlers(): array
+    {
+        $jobs = new McpJobs($this->container);
+
+        return [
+            'listJobs' => $jobs->listJobs(...),
+            'listRuns' => $jobs->listRuns(...),
+            'runNow' => $jobs->runNow(...),
+        ];
+    }
+
     private function isJobsRequest(array $routes): bool
     {
         if (!isset($this->container['request'], $this->container['router'], $this->container['route'])) {
@@ -105,7 +120,7 @@ class Plugin extends Base
 
     public function getPluginVersion(): string
     {
-        return '1.1.1';
+        return '1.2.0';
     }
 
     public function getPluginAuthor(): string
