@@ -12,6 +12,8 @@ use Kanboard\Plugin\Foreman\Model\Schedule;
 use Kanboard\Plugin\Foreman\Plugin;
 use KanboardTests\units\Base;
 use PDO;
+use PicoDb\Database;
+use Pimple\Container;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\EventDispatcher\GenericEvent;
@@ -154,6 +156,35 @@ class RunnerTest extends Base
         $this->assertNull($state['lease_until']);
         $this->assertSame([], $this->calls);
         $this->assertSame([], $runner->tick('cli', $this->now));
+    }
+
+    public function testAnotherWorkerCanClaimADifferentJobDuringSqliteRun(): void
+    {
+        if (DB_DRIVER !== 'sqlite') {
+            $this->markTestSkipped('This test exercises SQLite file locking.');
+        }
+
+        $file = tempnam(sys_get_temp_dir(), 'foreman-run-');
+        $this->assertNotFalse($file);
+        try {
+            $c = new Container();
+            foreach (['configModel', 'hook', 'logger', 'dispatcher'] as $service) {
+                $c[$service] = $this->container[$service];
+            }
+            $c['db'] = new Database(['driver' => 'sqlite', 'filename' => $file]);
+            version_1($c['db']->getConnection());
+            $c['foremanRegistry'] = new Registry($c, $this->clock(), static fn () => false);
+            $other = new PDO('sqlite:'.$file, options: [PDO::ATTR_TIMEOUT => 0]);
+            $lease = new Lease($other, $this->clock());
+            $this->jobs[2]['run'] = static function () use ($lease): array {
+                return ['status' => $lease->claim('b', self::NOW + 60) ? 'done' : 'failed'];
+            };
+
+            $result = (new Runner($c, $this->clock()))->tick('cli', self::NOW + 50, 'a');
+            $this->assertSame('done', $result[0]['status']);
+        } finally {
+            unlink($file);
+        }
     }
 
     public function testSkipsCandidateRescheduledByAnotherTick(): void

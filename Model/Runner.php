@@ -93,6 +93,8 @@ class Runner
             );
             $statement->execute([$id]);
             $state = $statement->fetch(PDO::FETCH_ASSOC);
+            // Release SQLite's read lock before logging or running a potentially long job.
+            $statement->closeCursor();
             $started = ($this->clock)();
             if ($state === false || !(int) $state['enabled'] || $started >= $deadline
                 || (!$force && (int) $state['next_due_at'] > $started)) {
