@@ -9,7 +9,7 @@ const VERSION = 1;
 function version_1(PDO $pdo): void
 {
     $pdo->exec(<<<'SQL'
-        CREATE TABLE foreman_state (
+        CREATE TABLE IF NOT EXISTS foreman_state (
             job_id VARCHAR(64) NOT NULL PRIMARY KEY,
             plugin VARCHAR(64) NOT NULL,
             enabled INT NOT NULL DEFAULT 1,
@@ -23,7 +23,7 @@ function version_1(PDO $pdo): void
         SQL);
 
     $pdo->exec(<<<'SQL'
-        CREATE TABLE foreman_runs (
+        CREATE TABLE IF NOT EXISTS foreman_runs (
             id INT AUTO_INCREMENT PRIMARY KEY,
             job_id VARCHAR(64) NOT NULL,
             `trigger` VARCHAR(10) NOT NULL,

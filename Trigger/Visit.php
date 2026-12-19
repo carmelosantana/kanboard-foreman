@@ -24,9 +24,15 @@ class Visit
         $this->clock = Closure::fromCallable($clock ?? 'time');
     }
 
+    /** Whether page visits may run jobs here: the setting allows it and the web server can finish a response early. */
+    public function available(): bool
+    {
+        return $this->finish !== null && $this->c['foremanSettings']->visitAllowed();
+    }
+
     public function arm(): bool
     {
-        if ($this->finish === null || !$this->c['foremanSettings']->visitAllowed()) {
+        if (!$this->available()) {
             return false;
         }
 

@@ -1,7 +1,7 @@
 {
     "name": "Foreman",
     "description": "Foreman is one small plugin that runs every suite job from one crontab line.",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "author": "Carmelo Santana",
     "license": "MIT",
     "homepage": "https://github.com/carmelosantana/kanboard-foreman",
@@ -12,6 +12,11 @@
             "plugin": "Harbor",
             "min_version": "2.3.0",
             "reason": "Provides shared styles for the Jobs page."
+        },
+        {
+            "plugin": "McpServer",
+            "min_version": "0.7.0",
+            "reason": "Lets admin agents check jobs and ask for a run."
         }
     ]
 }

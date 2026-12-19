@@ -40,15 +40,41 @@ class RunLog
         $statement->execute([($this->clock)(), $status, mb_substr($summary, 0, 200, 'UTF-8'), $errorClass, $runId]);
     }
 
-    public function recent(string $jobId, int $limit = 20): array
+    /**
+     * Newest first. An unfinished run is `running` or `interrupted`.
+     *
+     * @return array{runs: list<array>, next_before_id: ?int}
+     */
+    public function page(?string $jobId = null, ?string $status = null, int $limit = 20, ?int $beforeId = null): array
     {
-        $statement = $this->pdo->prepare(
-            'SELECT * FROM foreman_runs WHERE job_id = ? ORDER BY started_at DESC, id DESC LIMIT ?'
-        );
-        $statement->bindValue(1, $jobId, PDO::PARAM_STR);
-        $statement->bindValue(2, max(0, $limit), PDO::PARAM_INT);
-        $statement->execute();
+        $where = '1 = 1';
+        $values = [];
+        foreach (['job_id = ?' => $jobId, 'status = ?' => $status, 'id < ?' => $beforeId] as $condition => $value) {
+            if ($value !== null) {
+                $where .= ' AND '.$condition;
+                $values[] = $value;
+            }
+        }
+        $statement = $this->pdo->prepare("SELECT * FROM foreman_runs WHERE $where ORDER BY id DESC LIMIT ".($limit + 1));
+        $statement->execute($values);
+        $runs = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $more = count($runs) > $limit;
+        $runs = array_slice($runs, 0, $limit);
 
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        // State only tracks the current lease, so it cannot keep an older run active.
+        $statement = $this->pdo->prepare(
+            'SELECT MAX(r.id) FROM foreman_runs r JOIN foreman_state s ON s.job_id = r.job_id
+             WHERE s.lease_until >= ? GROUP BY r.job_id'
+        );
+        $statement->execute([($this->clock)()]);
+        $active = array_map(intval(...), $statement->fetchAll(PDO::FETCH_COLUMN));
+        foreach ($runs as &$run) {
+            if ($run['finished_at'] === null) {
+                $run['status'] = in_array((int) $run['id'], $active, true) ? 'running' : 'interrupted';
+            }
+        }
+        unset($run);
+
+        return ['runs' => $runs, 'next_before_id' => $more ? (int) end($runs)['id'] : null];
     }
 }

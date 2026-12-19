@@ -9,7 +9,7 @@ const VERSION = 1;
 function version_1(PDO $pdo): void
 {
     $pdo->exec(<<<'SQL'
-        CREATE TABLE foreman_state (
+        CREATE TABLE IF NOT EXISTS foreman_state (
             job_id VARCHAR(64) NOT NULL PRIMARY KEY,
             plugin VARCHAR(64) NOT NULL,
             enabled INT NOT NULL DEFAULT 1,
@@ -23,7 +23,7 @@ function version_1(PDO $pdo): void
         SQL);
 
     $pdo->exec(<<<'SQL'
-        CREATE TABLE foreman_runs (
+        CREATE TABLE IF NOT EXISTS foreman_runs (
             id SERIAL PRIMARY KEY,
             job_id VARCHAR(64) NOT NULL,
             "trigger" VARCHAR(10) NOT NULL,
@@ -35,5 +35,5 @@ function version_1(PDO $pdo): void
         )
         SQL);
 
-    $pdo->exec('CREATE INDEX foreman_runs_job_started ON foreman_runs (job_id, started_at)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS foreman_runs_job_started ON foreman_runs (job_id, started_at)');
 }
