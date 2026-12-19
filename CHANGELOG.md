@@ -4,6 +4,7 @@
 
 - Two MCP tools for app admins, with McpServer 0.7.0 or later. `foreman_jobs` lists the jobs and their runs, and
   `foreman_run` asks for a run now. The job is queued for the next tick and never runs inside the request.
+- A run now ends its lease before it counts as finished, so a request made at that moment is no longer lost.
 - A second request that repeats installation now skips existing tables and indexes.
 
 ## 1.1.1 — 2026-12-11
