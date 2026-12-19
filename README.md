@@ -129,7 +129,7 @@ A host plugin can register `foreman:host` as an array, or a callable returning o
 | `name` | Identifies the host (informational) |
 | `visit_fallback` | Forces `auto`, `always` or `never`; the setting is then locked |
 | `core_cronjob_default` | Turns `core.cronjob` on by default |
-| `run_job` | `callable(string $id): array{accepted: bool, ref?: string}`; Run now hands the job to the host instead of running it in the request |
+| `run_job` | `callable(string $id): array{accepted: bool, ref?: string}`; Run now hands the job to the host instead of running it in the request. The host may be asked again for a job it has already queued, and must then keep one run |
 | `schedules` | `callable(): array` of host schedule rows, shown on the Jobs page |
 
 On Floorboard, a systemd timer runs `foreman:run` every minute. The page-visit fallback is forced to Never there,

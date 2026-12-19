@@ -106,7 +106,6 @@ class Runner
             $jobDeadline = $trigger === 'web' ? min($deadline, $started + $job['budget']) : $deadline;
             [$status, $summary, $errorClass] = $this->executeJob($job['run'], $jobDeadline, $trigger);
             $finished = ($this->clock)();
-            $this->log->finish($runId, $status, $summary, $errorClass);
 
             $previousFailures = (int) $state['consecutive_failures'];
             $failures = match ($status) {
@@ -125,6 +124,8 @@ class Runner
         } finally {
             $this->lease->release($id);
         }
+        // Last, so a finished run never still holds the lease: a run requested in between would be lost.
+        $this->log->finish($runId, $status, $summary, $errorClass);
 
         if ($recorded && ($status === 'failed' || ($status === 'done' && $previousFailures > 0))) {
             $this->signal($job, $runId, $status, $failures, $errorClass);

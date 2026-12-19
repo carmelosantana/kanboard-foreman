@@ -69,7 +69,8 @@ class Foreman
         $statement->execute([$jobId]);
         $last = $statement->fetch(PDO::FETCH_ASSOC);
 
-        $queued = $this->askHost($jobId);
+        // The host's own run would find a running job busy and leave no run to wait for.
+        $queued = $registry->states()[$jobId]['running'] ? null : $this->askHost($jobId);
         if ($queued === false) {
             throw new InvalidArgumentException('The host could not queue the job.');
         }

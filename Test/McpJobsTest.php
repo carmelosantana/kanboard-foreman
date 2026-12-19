@@ -421,6 +421,31 @@ class McpJobsTest extends Base
         $this->assertSame(['queued', $this->latest(self::JOB)], [$again['state'], $again['last_run_id']]);
     }
 
+    /** Catches a request lost between the run's finish and the end of its lease, which would then wait for ever. */
+    public function testRunNowAsARunFinishesQueuesTheNextOne(): void
+    {
+        $this->sync();
+        $asked = null;
+        $log = new class($this->container, $this->clock(), function () use (&$asked): void {
+            $asked = $this->call('runNow', ['job_id' => self::JOB]);
+        }) extends RunLog {
+            public function __construct($c, callable $clock, private Closure $finished)
+            {
+                parent::__construct($c, $clock);
+            }
+
+            public function finish(int $runId, string $status, string $summary, ?string $errorClass): void
+            {
+                parent::finish($runId, $status, $summary, $errorClass);
+                ($this->finished)();
+            }
+        };
+        (new \ReflectionProperty(Runner::class, 'log'))->setValue($this->container['foremanRunner'], $log);
+        $this->tick(self::JOB);
+        $this->assertSame(['queued', $this->latest(self::JOB)], [$asked['state'], $asked['last_run_id']]);
+        $this->assertSame($this->now, (int) $this->row(self::JOB)['next_due_at']);
+    }
+
     /** Catches a due time written while a plugin's own command holds the lease, and a lease that counts after it ran out. */
     public function testRunNowWhileAnotherCommandHoldsTheLease(): void
     {
@@ -481,6 +506,23 @@ class McpJobsTest extends Base
         }
         $this->assertSame($before, $this->snapshot());
         $this->assertStringNotContainsString('private host detail', implode("\n", $this->messages));
+    }
+
+    /** Catches a running job handed to the host again: the host's run would find it busy and leave no run to wait for. */
+    public function testRunNowDuringARunDoesNotAskTheHost(): void
+    {
+        $this->sync();
+        $first = $this->logRun(self::JOB, 'done');
+        $this->log()->start(self::JOB, 'cli');
+        $this->state(self::JOB, ['lease_until' => $this->now + 60]);
+        $asked = 0;
+        $this->host = ['run_job' => static function () use (&$asked): array {
+            $asked++;
+
+            return ['accepted' => true];
+        }];
+        $this->assertSame(['state' => 'running', 'runner' => 'host', 'last_run_id' => $first], $this->call('runNow', ['job_id' => self::JOB]));
+        $this->assertSame(0, $asked);
     }
 
     /** Catches a lost trace: the run itself is logged as cli or web, so this line alone names who asked. */
