@@ -75,7 +75,19 @@ class Settings
 
     public function markCliSeen(): void
     {
-        $this->c['configModel']->save(['foreman_cli_last_seen' => (string) ($this->clock)()]);
+        $now = (string) ($this->clock)();
+        $pdo = $this->c['db']->getConnection();
+        if ($pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+            // SettingModel::save reads before writing in a deferred transaction.
+            // Two concurrent ticks cannot both upgrade that read lock.
+            $pdo->prepare("INSERT INTO settings (option, value, changed_on, changed_by)
+                VALUES ('foreman_cli_last_seen', ?, ?, ?)
+                ON CONFLICT(option) DO UPDATE SET value=excluded.value,
+                    changed_on=excluded.changed_on, changed_by=excluded.changed_by")
+                ->execute([$now, time(), (int) $this->c['userSession']->getId()]);
+            return;
+        }
+        $this->c['configModel']->save(['foreman_cli_last_seen' => $now]);
     }
 
     public function cliLastSeen(): ?int
