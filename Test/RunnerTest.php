@@ -137,6 +137,33 @@ class RunnerTest extends Base
         ], $this->calls);
     }
 
+    /** @dataProvider minuteJobOutcomes */
+    public function testMinuteJobRunsOnEveryCronTick(string $status): void
+    {
+        $this->jobs = [$this->job('a')];
+        $this->jobs[0]['interval'] = 60;
+        $this->jobs[0]['run'] = function () use ($status): array {
+            $this->calls[] = $this->now - self::NOW;
+            $this->now += 9;
+
+            return ['status' => $status, 'summary' => ''];
+        };
+        $this->sync();
+
+        // Cron starts a second or two into each minute, never at the same moment.
+        foreach ([2, 61, 120, 182, 240] as $offset) {
+            $this->now = self::NOW + $offset;
+            $this->runner()->tick('cli', $this->now + 50);
+        }
+
+        $this->assertSame([2, 61, 120, 182, 240], $this->calls);
+    }
+
+    public static function minuteJobOutcomes(): array
+    {
+        return ['done' => ['done'], 'failed' => ['failed']];
+    }
+
     public function testStopsStartingJobsAtTheDeadline(): void
     {
         $deadline = self::NOW + 50;

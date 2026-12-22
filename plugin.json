@@ -1,7 +1,7 @@
 {
     "name": "Foreman",
     "description": "Foreman is one small plugin that runs every suite job from one crontab line.",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "author": "Carmelo Santana",
     "license": "MIT",
     "homepage": "https://github.com/carmelosantana/kanboard-foreman",
