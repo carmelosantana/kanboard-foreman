@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 — 2026-12-22
+
+- A job with a 60-second interval now runs every minute. The next run was counted from the end of the last one, so
+  such a job missed every other cron tick, and longer intervals slowly drifted. It is now counted from the start and
+  lands on the whole minute. Daily jobs keep their hour.
+
 ## 1.2.0 — 2026-12-19
 
 - Two MCP tools for app admins, with McpServer 0.7.0 or later. `foreman_jobs` lists the jobs and their runs, and

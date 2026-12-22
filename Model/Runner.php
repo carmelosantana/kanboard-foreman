@@ -120,7 +120,7 @@ class Runner
                  WHERE job_id = ? AND lease_until = ?'
             );
             $statement->execute([
-                $finished, $status, $failures, Schedule::nextDue($job, $status, $finished, $tz), $id, $leaseUntil,
+                $finished, $status, $failures, Schedule::nextDue($job, $status, $started, $finished, $tz), $id, $leaseUntil,
             ]);
             $recorded = $statement->rowCount() === 1;
         } finally {
