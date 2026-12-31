@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 — 2026-12-31
+
+- On SQLite, two runners that tick at the same moment no longer stop one of them with "database is locked".
+
 ## 1.2.1 — 2026-12-22
 
 - A job with a 60-second interval now runs every minute. The next run was counted from the end of the last one, so

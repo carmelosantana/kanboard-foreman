@@ -62,6 +62,21 @@ class SettingsTest extends Base
         $this->assertTrue($settings->visitAllowed());
     }
 
+    /** Reading first takes a lock that two ticks at once cannot both turn into a write lock: SQLite then fails one with "database is locked". */
+    public function testMarkCliSeenOnSqliteWritesWithoutReadingFirst(): void
+    {
+        $db = $this->container['db'];
+        if ($db->getConnection()->getAttribute(\PDO::ATTR_DRIVER_NAME) !== 'sqlite') {
+            $this->markTestSkipped('Other databases wait for each other.');
+        }
+        $db->getStatementHandler()->withLogging();
+        $before = count($db->getLogMessages());
+        $this->settings()->markCliSeen();
+
+        $this->assertSame([], array_slice($db->getLogMessages(), $before));
+        $this->assertSame((string) self::NOW, $db->getConnection()->query("SELECT value FROM settings WHERE option = 'foreman_cli_last_seen'")->fetchColumn());
+    }
+
     public function testHostForcesVisitModeAndProvidesAnOverridableCoreDefault(): void
     {
         $adapter = ['visit_fallback' => 'never', 'core_cronjob_default' => true];
